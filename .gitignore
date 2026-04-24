@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# SAM build output
+.aws-sam/
+samconfig.toml.backup
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+aws-credentials*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store

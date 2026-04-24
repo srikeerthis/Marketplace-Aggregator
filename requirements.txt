@@ -1,0 +1,3 @@
+# Runtime dependencies for Lambda.
+# boto3 is provided by the Lambda Python runtime - do not add it here.
+# Add new dependencies as stages progress.
