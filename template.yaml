@@ -100,11 +100,14 @@ Resources:
           LISTINGS_TABLE: !Ref ListingsTable
           ACTIVITY_TABLE: !Ref ActivityTable
           API_TOKEN_SSM_PARAM: /moe/api-shared-token
+          PUBLISH_QUEUE_URL: !Ref PublishQueue
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ListingsTable
         - SSMParameterReadPolicy:
             ParameterName: moe/api-shared-token
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt PublishQueue.QueueName
       Events:
         Post:
           Type: HttpApi
@@ -160,7 +163,57 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /listings/{id}
             Method: GET
-
+  PublishDLQ:                        
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${AWS::StackName}-publish-dlq"
+      MessageRetentionPeriod: 1209600
+  PublishQueue:                      
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${AWS::StackName}-publish-queue"
+      VisibilityTimeout: 90
+      MessageRetentionPeriod: 345600
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PublishDLQ.Arn
+        maxReceiveCount: 3
+  # Publisher
+  PublishToMarketplaceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.publish_to_marketplace.handler
+      Environment:
+        Variables:
+          LISTINGS_TABLE: !Ref ListingsTable
+          ACTIVITY_TABLE: !Ref ActivityTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ListingsTable
+      Events:
+        PublishQueueMessage:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt PublishQueue.Arn
+            BatchSize: 1
+            MaximumBatchingWindowInSeconds: 0
+  # Observability
+  DLQDepthAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-publish-dlq-not-empty"
+      AlarmDescription: A message landed in the publish DLQ
+      MetricName: ApproximateNumberOfMessagesVisible
+      Namespace: AWS/SQS
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt PublishDLQ.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API
