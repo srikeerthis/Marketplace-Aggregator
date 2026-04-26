@@ -46,6 +46,121 @@ Resources:
             Path: /health
             Method: GET
 
+  # --- DynamoDB Tables ---
+  # Listing Table
+  ListingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${AWS::StackName}-listings"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: listingId
+          AttributeType: S
+        - AttributeName: sellerId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: listingId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: sellerId-createdAt-index
+          KeySchema:
+            - AttributeName: sellerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  # Store activity feeds events (item_sold, new_comment, publish_*).
+  ActivityTable:
+    Type: AWS::DynamoDB::Table
+
+    Properties:
+      TableName: !Sub "${AWS::StackName}-activity"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: listingId
+          AttributeType: S
+        - AttributeName: eventSortKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: listingId
+          KeyType: HASH
+        - AttributeName: eventSortKey
+          KeyType: RANGE
+  CreateListingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.create_listing.handler
+      Environment:
+        Variables:
+          LISTINGS_TABLE: !Ref ListingsTable
+          ACTIVITY_TABLE: !Ref ActivityTable
+          API_TOKEN_SSM_PARAM: /moe/api-shared-token
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ListingsTable
+        - SSMParameterReadPolicy:
+            ParameterName: moe/api-shared-token
+      Events:
+        Post:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /listings
+            Method: POST
+
+  ListListingsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.list_listings.handler
+      Environment:
+        Variables:
+          LISTINGS_TABLE: !Ref ListingsTable
+          ACTIVITY_TABLE: !Ref ActivityTable
+          API_TOKEN_SSM_PARAM: /moe/api-shared-token
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ListingsTable
+        - SSMParameterReadPolicy:
+            ParameterName: moe/api-shared-token
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /listings
+            Method: GET
+
+  GetListingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.get_listings.handler
+      Environment:
+        Variables:
+          LISTINGS_TABLE: !Ref ListingsTable
+          ACTIVITY_TABLE: !Ref ActivityTable
+          API_TOKEN_SSM_PARAM: /moe/api-shared-token
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ListingsTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref ActivityTable
+        - SSMParameterReadPolicy:
+            ParameterName: moe/api-shared-token
+      Events:
+        Get:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /listings/{id}
+            Method: GET
+
 Outputs:
   ApiUrl:
     Description: Base URL of the HTTP API
