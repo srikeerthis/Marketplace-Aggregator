@@ -187,6 +187,7 @@ Resources:
         Variables:
           LISTINGS_TABLE: !Ref ListingsTable
           ACTIVITY_TABLE: !Ref ActivityTable
+          MOCK_MARKETPLACE_URL: !Sub "https://${MockApi}.execute-api.${AWS::Region}.amazonaws.com/prod/publish"
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref ListingsTable
@@ -214,7 +215,36 @@ Resources:
       Threshold: 0
       ComparisonOperator: GreaterThanThreshold
       TreatMissingData: notBreaching
+  MockApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: prod
+
+  MockMarketplaceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.mock_marketplace.handler
+      Timeout: 30
+      Environment:
+        Variables:
+          WEBHOOK_HMAC_SSM_PARAM: /moe/webhook-hmac-secret
+          WEBHOOK_URL: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/prod/webhook"
+          FAILURE_RATE: "0.15"
+      Policies:
+        - SSMParameterReadPolicy:
+            ParameterName: moe/webhook-hmac-secret
+      Events:
+        Publish:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref MockApi
+            Path: /publish
+            Method: POST
 Outputs:
   ApiUrl:
-    Description: Base URL of the HTTP API
+    Description: Base URL of the user-facing HTTP API
     Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  MockApiUrl:
+    Description: Base URL of the mock marketplace API
+    Value: !Sub "https://${MockApi}.execute-api.${AWS::Region}.amazonaws.com"

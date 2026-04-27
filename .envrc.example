@@ -1,0 +1,25 @@
+# Source this file to set env vars for ad-hoc testing:
+#   source .envrc
+# Don't commit the real .envrc — it contains the bearer token.
+
+export AWS_PROFILE=moe
+export STACK_NAME=moe-aggregator
+export REGION=us-west-2
+
+export API_URL=$(aws cloudformation describe-stacks \
+  --stack-name "$STACK_NAME" --region "$REGION" \
+  --query 'Stacks[0].Outputs[?OutputKey==`ApiUrl`].OutputValue' \
+  --output text)
+
+export MOCK_URL=$(aws cloudformation describe-stacks \
+  --stack-name "$STACK_NAME" --region "$REGION" \
+  --query 'Stacks[0].Outputs[?OutputKey==`MockApiUrl`].OutputValue' \
+  --output text)
+
+export TOKEN=$(aws ssm get-parameter \
+  --name /moe/api-shared-token --with-decryption \
+  --query 'Parameter.Value' --output text)
+
+export SELLER_ID="seller-test-1"
+
+echo "Loaded: API_URL, MOCK_URL, TOKEN, SELLER_ID"
