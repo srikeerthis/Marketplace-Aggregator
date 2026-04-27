@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Moe — Marketplace Aggregator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen">
+    <header class="border-b bg-white">
+      <div
+        class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between"
+      >
+        <h1 class="text-xl font-semibold">Moe Aggregator</h1>
+        <button
+          id="settings-btn"
+          class="text-sm text-slate-600 hover:text-slate-900"
+        >
+          ⚙ Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Settings panel (hidden until button clicked) -->
+    <div id="settings-panel" class="hidden bg-white border-b">
+      <div class="max-w-4xl mx-auto px-4 py-4 space-y-3">
+        <p class="text-xs text-slate-500">
+          Demo auth: paste your shared bearer token and seller ID. Stored in
+          browser localStorage. In a real app this would be a Cognito login.
+        </p>
+        <div>
+          <label class="block text-sm font-medium mb-1">API Base URL</label>
+          <input
+            id="api-url"
+            type="text"
+            placeholder="https://...amazonaws.com/prod"
+            class="w-full px-3 py-2 border rounded text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Bearer Token</label>
+          <input
+            id="token"
+            type="password"
+            class="w-full px-3 py-2 border rounded text-sm"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1">Seller ID</label>
+          <input
+            id="seller-id"
+            type="text"
+            placeholder="seller-test-1"
+            class="w-full px-3 py-2 border rounded text-sm"
+          />
+        </div>
+        <button
+          id="settings-save"
+          class="bg-slate-900 text-white px-4 py-2 rounded text-sm"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+
+    <main class="max-w-4xl mx-auto px-4 py-6 grid md:grid-cols-2 gap-6">
+      <!-- Create listing form -->
+      <section class="bg-white rounded shadow-sm p-4">
+        <h2 class="font-semibold mb-3">Create listing</h2>
+        <form id="create-form" class="space-y-3">
+          <div>
+            <label class="block text-sm font-medium mb-1">Title</label>
+            <input
+              name="title"
+              required
+              maxlength="200"
+              class="w-full px-3 py-2 border rounded text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Description</label>
+            <textarea
+              name="description"
+              rows="3"
+              maxlength="5000"
+              class="w-full px-3 py-2 border rounded text-sm"
+            ></textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Price (USD)</label>
+            <input
+              name="price"
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              class="w-full px-3 py-2 border rounded text-sm"
+            />
+          </div>
+          <button
+            type="submit"
+            id="create-submit"
+            class="w-full bg-slate-900 text-white px-4 py-2 rounded text-sm font-medium"
+          >
+            Create listing
+          </button>
+          <p id="create-status" class="text-sm text-slate-500"></p>
+        </form>
+      </section>
+
+      <!-- Listings + activity -->
+      <section class="bg-white rounded shadow-sm p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold">Your listings</h2>
+          <span id="last-refreshed" class="text-xs text-slate-400"></span>
+        </div>
+        <div id="listings" class="space-y-2"></div>
+        <p id="listings-empty" class="text-sm text-slate-400 italic">
+          No listings yet.
+        </p>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
