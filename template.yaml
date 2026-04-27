@@ -163,12 +163,12 @@ Resources:
             ApiId: !Ref HttpApi
             Path: /listings/{id}
             Method: GET
-  PublishDLQ:                        
+  PublishDLQ:
     Type: AWS::SQS::Queue
     Properties:
       QueueName: !Sub "${AWS::StackName}-publish-dlq"
       MessageRetentionPeriod: 1209600
-  PublishQueue:                      
+  PublishQueue:
     Type: AWS::SQS::Queue
     Properties:
       QueueName: !Sub "${AWS::StackName}-publish-queue"
@@ -240,6 +240,28 @@ Resources:
           Properties:
             ApiId: !Ref MockApi
             Path: /publish
+            Method: POST
+  WebhookReceiverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.webhook_receiver.handler
+      Environment:
+        Variables:
+          ACTIVITY_TABLE: !Ref ActivityTable
+          LISTINGS_TABLE: !Ref ListingsTable
+          WEBHOOK_HMAC_SSM_PARAM: /moe/webhook-hmac-secret
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ActivityTable
+        - SSMParameterReadPolicy:
+            ParameterName: moe/webhook-hmac-secret
+      Events:
+        Webhook:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /webhook
             Method: POST
 Outputs:
   ApiUrl:
