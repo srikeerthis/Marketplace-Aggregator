@@ -7,7 +7,6 @@ upload-frontend:
 	@echo "Invalidating CloudFront cache on distribution $(DIST_ID)"
 	aws cloudfront create-invalidation --distribution-id $(DIST_ID) --paths '/*' >/dev/null
 	@echo "Done. Frontend will be live in ~1-2 minutes."
-	
 .PHONY: help build deploy teardown logs validate
 
 STACK_NAME ?= moe-aggregator
@@ -32,6 +31,14 @@ deploy: build
 	$(MAKE) upload-frontend
 
 teardown:
+	@echo "Emptying frontend bucket before stack delete..."
+	@BUCKET=$$(aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(REGION) --query 'Stacks[0].Outputs[?OutputKey==`FrontendBucketName`].OutputValue' --output text 2>/dev/null); \
+	if [ -n "$$BUCKET" ] && [ "$$BUCKET" != "None" ]; then \
+	  aws s3 rm s3://$$BUCKET --recursive --quiet || true; \
+	  echo "Bucket $$BUCKET emptied"; \
+	else \
+	  echo "No frontend bucket found (already deleted?)"; \
+	fi
 	sam delete --stack-name $(STACK_NAME) --region $(REGION) --no-prompts
 
 logs:
